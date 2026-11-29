@@ -182,6 +182,13 @@
       return Boolean(val && /^\d{17,20}$/.test(String(val).trim()));
     }
 
+    function liveImgSrc(url) {
+      if (!url) return "";
+      const clean = String(url).split("&t=")[0].split("?t=")[0];
+      const sep = clean.includes("?") ? "&" : "?";
+      return `${clean}${sep}t=${Date.now()}`;
+    }
+
     function renderProfilePage() {
       const user = window.NashaAuth.getUser();
       const outView = document.getElementById("profileLoggedOutView");
@@ -202,7 +209,6 @@
       const fallbackLetter = (user.name || "N").charAt(0).toUpperCase();
       const boundDiscord = isDiscordSnowflake(user.discordId);
 
-      // Show Discord avatar if linked, otherwise Google avatar, otherwise initial letter
       const activePhoto = boundDiscord
         ? (user.avatarUrl || user.googleAvatarUrl || user.photoURL || "")
         : (user.googleAvatarUrl || user.photoURL || user.avatarUrl || "");
@@ -211,13 +217,13 @@
       avatarBox.style.boxShadow = `0 0 26px ${hex}`;
 
       if (activePhoto) {
-        avatarBox.innerHTML = `<img src="${activePhoto}" alt="${user.name}" onerror="this.parentElement.textContent='${fallbackLetter}'" />`;
+        avatarBox.innerHTML = `<img src="${liveImgSrc(activePhoto)}" alt="${user.name}" onerror="this.parentElement.textContent='${fallbackLetter}'" />`;
       } else {
         avatarBox.textContent = fallbackLetter;
       }
 
       if (boundDiscord && user.decorationUrl) {
-        decoImg.src = user.decorationUrl;
+        decoImg.src = liveImgSrc(user.decorationUrl);
         decoImg.style.display = "block";
       } else {
         decoImg.style.display = "none";
@@ -229,7 +235,6 @@
       document.getElementById("profEmail").textContent = `${user.email} • Signed in via ${(user.provider || "email").toUpperCase()}`;
       document.getElementById("profRoleBadge").textContent = `RANK: ${roleDisplay}`;
 
-      // Show Discord chip when a Discord ID is linked
       const discordChip = document.getElementById("profDiscordBadge");
       if (boundDiscord) {
         const handlePart = user.discordHandle ? `${user.discordHandle} • ` : "";
@@ -247,13 +252,18 @@
 
       document.getElementById("profAdminLink").style.display = window.NashaAuth.hasAccess("admin") ? "inline-flex" : "none";
 
-      document.getElementById("editProfName").value = user.name || "";
-      document.getElementById("editProfHandle").value = user.discordHandle || "";
-      document.getElementById("editProfDiscordId").value = boundDiscord ? user.discordId : "";
+      if (document.activeElement !== document.getElementById("editProfName")) {
+        document.getElementById("editProfName").value = user.name || "";
+      }
+      if (document.activeElement !== document.getElementById("editProfHandle")) {
+        document.getElementById("editProfHandle").value = user.discordHandle || "";
+      }
+      if (document.activeElement !== document.getElementById("editProfDiscordId")) {
+        document.getElementById("editProfDiscordId").value = boundDiscord ? user.discordId : "";
+      }
       document.getElementById("editProfHex").value = hex;
     }
 
-    // Automatically refresh live Discord PFP/Deco on /profile if user already has a linked Discord ID
     async function syncOwnDiscordOnLoad() {
       const user = window.NashaAuth.getUser();
       if (!user || !isDiscordSnowflake(user.discordId) || !window.fetchLiveDiscordUser) return;
@@ -262,15 +272,16 @@
       if (!live) return;
 
       const nextHandle = live.username ? `@${live.username}` : user.discordHandle;
+      const nextDeco = live.decorationUrl || "";
       if (
         user.avatarUrl !== live.avatarUrl ||
-        user.decorationUrl !== (live.decorationUrl || "") ||
+        (user.decorationUrl || "") !== nextDeco ||
         user.discordHandle !== nextHandle
       ) {
         window.NashaAuth.updateProfile({
           discordHandle: nextHandle,
           avatarUrl: live.avatarUrl || user.avatarUrl || "",
-          decorationUrl: live.decorationUrl || "",
+          decorationUrl: nextDeco,
           photoURL: live.avatarUrl || user.photoURL || ""
         });
         renderProfilePage();
@@ -312,7 +323,6 @@
             window.showToast(live ? `Linked Discord profile: ${resolvedName} (${resolvedHandle})` : "Discord ID saved!");
           }
         } else {
-          // If Discord ID is cleared, revert cleanly back to Google avatar
           const fallbackAvatar = user.googleAvatarUrl || "";
           window.NashaAuth.updateProfile({
             name: rawName,
@@ -383,6 +393,7 @@
     document.addEventListener("DOMContentLoaded", () => {
       renderProfilePage();
       syncOwnDiscordOnLoad();
+      setInterval(syncOwnDiscordOnLoad, 10 * 1000);
     });
     window.addEventListener("nasha:auth-changed", renderProfilePage);
   </script>
