@@ -1,0 +1,9 @@
+{
+  "name": "nashaa-web",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "basic-ftp": "^5.0.5",
+    "formidable": "^3.5.1"
+  }
+}
