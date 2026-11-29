@@ -51,6 +51,13 @@
   <script src="auth-modal.js"></script>
   <script src="navbar.js"></script>
   <script>
+    function liveImgSrc(url) {
+      if (!url) return "";
+      const clean = String(url).split("&t=")[0].split("?t=")[0];
+      const sep = clean.includes("?") ? "&" : "?";
+      return `${clean}${sep}t=${Date.now()}`;
+    }
+
     async function renderStaffPage() {
       const grid = document.getElementById('staff-page-grid');
       const list = await window.NashaDB.getStaff();
@@ -66,18 +73,21 @@
 
       grid.innerHTML = list.map(m => {
         const fallbackLetter = (m.name || '🍁').replace(/[^A-Za-z]/g, '').charAt(0).toUpperCase() || '🍁';
+        const avatarSrc = m.avatarUrl ? liveImgSrc(m.avatarUrl) : "";
+        const decoSrc = m.decorationUrl ? liveImgSrc(m.decorationUrl) : "";
+
         return `
           <div class="tilt-card glass-card rounded-3xl p-6 text-center flex flex-col justify-between">
             <div>
               <div class="relative w-20 h-20 mx-auto mb-4 flex items-center justify-center">
                 <div class="w-16 h-16 rounded-full bg-gradient-to-br ${m.badgeColor} p-[2px] overflow-hidden">
-                  ${m.avatarUrl
-                    ? `<img src="${m.avatarUrl}" alt="${m.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-full h-full rounded-full object-cover" /><div style="display:none;" class="w-full h-full rounded-full bg-[#060d20] items-center justify-center font-display font-extrabold text-xl text-white">${fallbackLetter}</div>`
+                  ${avatarSrc
+                    ? `<img src="${avatarSrc}" alt="${m.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" class="w-full h-full rounded-full object-cover" /><div style="display:none;" class="w-full h-full rounded-full bg-[#060d20] items-center justify-center font-display font-extrabold text-xl text-white">${fallbackLetter}</div>`
                     : `<div class="w-full h-full rounded-full bg-[#060d20] flex items-center justify-center font-display font-extrabold text-xl text-white">${fallbackLetter}</div>`
                   }
                 </div>
-                ${m.decorationUrl
-                  ? `<img src="${m.decorationUrl}" alt="" aria-hidden="true" onerror="this.style.display='none'" class="pointer-events-none absolute inset-0 w-20 h-20 object-contain z-10" />`
+                ${decoSrc
+                  ? `<img src="${decoSrc}" alt="" aria-hidden="true" onerror="this.style.display='none'" class="pointer-events-none absolute inset-0 w-20 h-20 object-contain z-10" />`
                   : ''
                 }
                 ${m.onlineInDiscord ? '<span title="Online in Discord" class="absolute bottom-1 right-1 w-3.5 h-3.5 rounded-full bg-emerald-400 border-2 border-[#060d20] z-20"></span>' : ''}
@@ -111,7 +121,19 @@
       if (window.showToast) window.showToast(`Copied ${name}'s Discord ID (${id})`);
     }
 
-    document.addEventListener('DOMContentLoaded', renderStaffPage);
+    document.addEventListener('DOMContentLoaded', async () => {
+      await renderStaffPage();
+      if (window.refreshAllStaffDiscordProfiles) {
+        await window.refreshAllStaffDiscordProfiles();
+        await renderStaffPage();
+      }
+      setInterval(async () => {
+        if (window.refreshAllStaffDiscordProfiles) {
+          await window.refreshAllStaffDiscordProfiles();
+        }
+        await renderStaffPage();
+      }, 10 * 1000);
+    });
     window.addEventListener('nasha:data-updated', renderStaffPage);
   </script>
 </body>
