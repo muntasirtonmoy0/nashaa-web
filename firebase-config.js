@@ -188,7 +188,6 @@ window.NashaDB = (function () {
 
     const byKey = new Map();
 
-    // 1. Add logged-in users with a staff-tier rank
     profiles.forEach((p) => {
       const cleanEmail = String(p.email || "").trim().toLowerCase();
       const assigned = assignments.find((a) => String(a.email || "").toLowerCase() === cleanEmail);
@@ -227,7 +226,6 @@ window.NashaDB = (function () {
       });
     });
 
-    // 2. Merge pre-registered / Claim Key Discord staff entries (Discord profile takes priority when bound)
     manualStaff.forEach((st) => {
       const rank = normalizeRank(st.rank || st.roleRank || st.role);
       const boundDiscord = hasValidDiscordId(st.discordId);
@@ -653,15 +651,36 @@ window.NashaDB = (function () {
   };
 })();
 
-// Always bypasses browser/CDN cache so live PFP, avatar decoration, name & username changes appear
+// Public lookup without any bot token
 window.fetchLiveDiscordUser = async function (discordId) {
   if (!discordId || !/^\d{17,20}$/.test(String(discordId))) return null;
   try {
-    const res = await fetch(`/api/discord-user?id=${encodeURIComponent(discordId)}&_=${Date.now()}`, {
+    const res = await fetch(`https://japi.rest/discord/v1/user/${encodeURIComponent(discordId)}?_=${Date.now()}`, {
       cache: "no-store"
     });
     if (!res.ok) return null;
-    return await res.json();
+    const json = await res.json();
+    const user = json.data || json;
+    if (!user || !user.id) return null;
+
+    const avatarExt = user.avatar && String(user.avatar).startsWith("a_") ? "gif" : "png";
+    const avatarUrl = user.avatar
+      ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${avatarExt}?size=256&passthrough=true`
+      : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(user.id) >> 22n) % 6n)}.png`;
+
+    const decoAsset =
+      (user.avatar_decoration_data && user.avatar_decoration_data.asset) ||
+      (typeof user.avatar_decoration === "string" ? user.avatar_decoration : null);
+
+    return {
+      id: user.id,
+      username: user.username,
+      globalName: user.global_name || user.username,
+      avatarUrl,
+      decorationUrl: decoAsset
+        ? `https://cdn.discordapp.com/avatar-decoration-presets/${decoAsset}.png?size=256&passthrough=true`
+        : null
+    };
   } catch (err) {
     return null;
   }
