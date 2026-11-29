@@ -3,13 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🍁.Nʌsʜʌ™.🍁 — Gallery</title>
+  <title>🍁.Nʌsʜʌ™.🍁 — Server Gallery</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="style.css" />
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -29,77 +32,87 @@
   <header id="shared-navbar"></header>
 
   <main class="relative z-10 pt-28 pb-24 px-4 sm:px-6 max-w-7xl mx-auto">
-    <div class="reveal-up text-center max-w-3xl mx-auto mb-12">
-      <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-xs font-bold uppercase tracking-widest mb-3">
-        <i class="fa-solid fa-images"></i> #GALLERY Showcase
-      </span>
-      <h1 class="font-display text-3xl sm:text-5xl font-extrabold text-white mb-3">
-        Bioluminescent <span class="text-bio-gradient">Server Gallery</span>
-      </h1>
-      <p class="text-sm text-slate-400">Click any visual card below to inspect it in full view.</p>
+    <!-- Header + Upload Button -->
+    <div class="reveal-up flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+      <div>
+        <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300 text-xs font-bold uppercase tracking-widest mb-3">
+          <i class="fa-solid fa-images"></i> Community Media Vault
+        </span>
+        <h1 class="font-display text-3xl sm:text-5xl font-extrabold text-white">
+          Server <span class="text-bio-gradient">Gallery</span>
+        </h1>
+        <p class="text-sm text-slate-400 mt-2">
+          Filter moments by category or upload screenshots, memes, builds, and event posters.
+        </p>
+      </div>
+
+      <button type="button" onclick="openUploadModal()" class="beam-border px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-500 to-blue-600 text-slate-950 font-display font-extrabold text-sm shadow-[0_0_28px_rgba(0,229,255,0.4)] transition transform hover:-translate-y-0.5 flex items-center gap-2.5 cursor-pointer self-start md:self-auto">
+        <i class="fa-solid fa-cloud-arrow-up text-base"></i>
+        <span>Upload Image</span>
+      </button>
     </div>
 
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-      <div onclick="openGalleryBox('Enchanted Tree Emblem', 'Midnight Blue Canopy & Script Branding', 'from-blue-900 via-cyan-900 to-slate-950', 'Nasha™')" class="tilt-card glass-card rounded-3xl overflow-hidden cursor-pointer group">
-        <div class="h-60 bg-gradient-to-br from-blue-900 via-cyan-900 to-slate-950 flex items-center justify-center">
-          <span class="font-script text-6xl text-white text-nasha-glow">Nasha™</span>
-        </div>
-        <div class="p-5 flex items-center justify-between">
-          <div>
-            <h2 class="font-display font-bold text-white">Enchanted Tree Emblem</h2>
-            <p class="text-xs text-slate-400">Server Theme &amp; Banner</p>
-          </div>
-          <i class="fa-solid fa-expand text-cyan-400"></i>
-        </div>
-      </div>
-
-      <div onclick="openGalleryBox('#HEX & #RICH Palette', 'Custom Role Colors for Members & Boosters', 'from-indigo-950 via-sky-900 to-rose-950', '#00E5FF')" class="tilt-card glass-card rounded-3xl overflow-hidden cursor-pointer group">
-        <div class="h-60 bg-gradient-to-br from-indigo-950 via-sky-900 to-rose-950 flex flex-col items-center justify-center gap-3">
-          <div class="flex gap-2.5">
-            <span class="w-9 h-9 rounded-full bg-[#00e5ff] shadow-[0_0_16px_#00e5ff]"></span>
-            <span class="w-9 h-9 rounded-full bg-[#3b82f6] shadow-[0_0_16px_#3b82f6]"></span>
-            <span class="w-9 h-9 rounded-full bg-[#a855f7] shadow-[0_0_16px_#a855f7]"></span>
-            <span class="w-9 h-9 rounded-full bg-[#ef4444] shadow-[0_0_16px_#ef4444]"></span>
-          </div>
-          <span class="text-xs font-mono text-cyan-200">HEX &amp; RICH ROLES</span>
-        </div>
-        <div class="p-5 flex items-center justify-between">
-          <div>
-            <h2 class="font-display font-bold text-white">#HEX &amp; #RICH Palette</h2>
-            <p class="text-xs text-slate-400">Role Swatches</p>
-          </div>
-          <i class="fa-solid fa-expand text-cyan-400"></i>
-        </div>
-      </div>
-
-      <div onclick="openGalleryBox('Music vc & Game Nights', 'Late-Night Voice Lounges & Lineups', 'from-slate-900 via-blue-950 to-emerald-950', '🍁 VC 🍁')" class="tilt-card glass-card rounded-3xl overflow-hidden cursor-pointer group">
-        <div class="h-60 bg-gradient-to-br from-slate-900 via-blue-950 to-emerald-950 flex flex-col items-center justify-center">
-          <i class="fa-solid fa-headphones text-5xl text-cyan-300 mb-2"></i>
-          <span class="text-xs font-semibold text-emerald-300">24/7 Voice Lounges</span>
-        </div>
-        <div class="p-5 flex items-center justify-between">
-          <div>
-            <h2 class="font-display font-bold text-white">Music vc &amp; Game Nights</h2>
-            <p class="text-xs text-slate-400">Community Hangouts</p>
-          </div>
-          <i class="fa-solid fa-expand text-cyan-400"></i>
-        </div>
-      </div>
+    <!-- Section Filter Pills -->
+    <div class="flex flex-wrap gap-2.5 mb-8" id="gallery-filter-bar">
+      <button type="button" onclick="filterGallery('all')" data-section="all" class="gal-filter px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 cursor-pointer">All Images</button>
+      <button type="button" onclick="filterGallery('minecraft')" data-section="minecraft" class="gal-filter px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-300 cursor-pointer">⛏️ Minecraft</button>
+      <button type="button" onclick="filterGallery('server')" data-section="server" class="gal-filter px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-300 cursor-pointer">🍁 Server</button>
+      <button type="button" onclick="filterGallery('meme')" data-section="meme" class="gal-filter px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-300 cursor-pointer">😂 Meme</button>
+      <button type="button" onclick="filterGallery('promotion')" data-section="promotion" class="gal-filter px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-300 cursor-pointer">📢 Promotion</button>
+      <button type="button" onclick="filterGallery('event')" data-section="event" class="gal-filter px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-300 cursor-pointer">🎉 Event</button>
     </div>
+
+    <!-- Gallery Grid -->
+    <div id="gallery-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </main>
 
-  <!-- Lightbox Modal -->
-  <div id="gal-lightbox" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/90 backdrop-blur-lg" onclick="closeGalleryBox()">
-    <div class="glass-card rounded-3xl max-w-2xl w-full p-6 border-cyan-400/40" onclick="event.stopPropagation()">
-      <div id="gal-box-bg" class="h-72 rounded-2xl bg-gradient-to-br from-blue-900 to-slate-950 flex items-center justify-center mb-5">
-        <span id="gal-box-art" class="font-script text-7xl text-white text-nasha-glow">Nasha™</span>
-      </div>
-      <div class="flex items-center justify-between">
+  <!-- Upload Modal -->
+  <div id="galleryUploadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-md p-4">
+    <div class="glass-card rounded-3xl p-6 sm:p-8 w-full max-w-md border border-cyan-400/40 relative">
+      <button type="button" onclick="closeUploadModal()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-900 border border-white/10 text-slate-300 hover:text-white cursor-pointer">&times;</button>
+      <span class="channel-tag mb-2">FTP MEDIA UPLOAD</span>
+      <h2 class="font-display text-2xl font-extrabold text-white mb-1">Upload to Gallery</h2>
+      <p class="text-xs text-slate-400 mb-5">Choose a section so visitors can filter your image in the gallery.</p>
+
+      <form id="galleryUploadForm" class="space-y-4">
         <div>
-          <h3 id="gal-box-title" class="font-display font-bold text-xl text-white"></h3>
-          <p id="gal-box-desc" class="text-xs text-slate-300 mt-1"></p>
+          <label class="nasha-label">Section</label>
+          <select id="uploadSectionSelect" class="nasha-select" required>
+            <option value="minecraft">Minecraft</option>
+            <option value="server">Server</option>
+            <option value="meme">Meme</option>
+            <option value="promotion">Promotion</option>
+            <option value="event">Event</option>
+          </select>
         </div>
-        <button onclick="closeGalleryBox()" class="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-white cursor-pointer">Close</button>
+
+        <div>
+          <label class="nasha-label">Image Title / Caption</label>
+          <input type="text" id="uploadTitleInput" class="nasha-input" placeholder="e.g. Spawn Build or Midnight VC" required />
+        </div>
+
+        <div>
+          <label class="nasha-label">Select Image (PNG, JPG, GIF, WEBP — Max 15MB)</label>
+          <input type="file" id="uploadFileInput" accept="image/png,image/jpeg,image/gif,image/webp" class="nasha-input" required />
+        </div>
+
+        <button type="submit" id="uploadSubmitBtn" class="nasha-btn-primary w-full justify-center">
+          Upload to Server
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Fullscreen Lightbox Modal -->
+  <div id="galleryLightbox" onclick="closeLightbox()" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/90 backdrop-blur-md p-4 cursor-zoom-out">
+    <div onclick="event.stopPropagation()" class="max-w-4xl w-full glass-card rounded-3xl p-4 border border-cyan-400/35 text-center cursor-default">
+      <img id="lightboxImg" src="" alt="" class="max-h-[75vh] mx-auto rounded-2xl object-contain" />
+      <div class="flex items-center justify-between gap-4 mt-4 px-2">
+        <div class="text-left">
+          <span id="lightboxSection" class="channel-tag uppercase"></span>
+          <h3 id="lightboxTitle" class="font-display font-bold text-white text-lg mt-1"></h3>
+        </div>
+        <button type="button" onclick="closeLightbox()" class="nasha-btn-ghost-sm">Close</button>
       </div>
     </div>
   </div>
@@ -108,20 +121,132 @@
   <script src="auth-modal.js"></script>
   <script src="navbar.js"></script>
   <script>
-    function openGalleryBox(title, desc, grad, art) {
-      const box = document.getElementById('gal-lightbox');
-      document.getElementById('gal-box-title').textContent = title;
-      document.getElementById('gal-box-desc').textContent = desc;
-      document.getElementById('gal-box-art').textContent = art;
-      document.getElementById('gal-box-bg').className = `h-72 rounded-2xl bg-gradient-to-br ${grad} flex items-center justify-center mb-5`;
-      box.classList.remove('hidden');
-      box.classList.add('flex');
+    let allGalleryItems = [];
+    let currentSection = "all";
+
+    function openUploadModal() {
+      const modal = document.getElementById("galleryUploadModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
     }
-    function closeGalleryBox() {
-      const box = document.getElementById('gal-lightbox');
-      box.classList.add('hidden');
-      box.classList.remove('flex');
+
+    function closeUploadModal() {
+      const modal = document.getElementById("galleryUploadModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
     }
+
+    function openLightbox(url, title, section) {
+      document.getElementById("lightboxImg").src = url;
+      document.getElementById("lightboxTitle").textContent = title;
+      document.getElementById("lightboxSection").textContent = section;
+      const lb = document.getElementById("galleryLightbox");
+      lb.classList.remove("hidden");
+      lb.classList.add("flex");
+    }
+
+    function closeLightbox() {
+      const lb = document.getElementById("galleryLightbox");
+      lb.classList.add("hidden");
+      lb.classList.remove("flex");
+    }
+
+    function renderGalleryGrid() {
+      const grid = document.getElementById("gallery-grid");
+      const filtered = currentSection === "all"
+        ? allGalleryItems
+        : allGalleryItems.filter((item) => item.section === currentSection);
+
+      if (!filtered.length) {
+        grid.innerHTML = `
+          <div class="glass-card rounded-3xl p-10 text-center sm:col-span-2 lg:col-span-3">
+            <p class="text-slate-400 text-sm m-0">No images in <strong class="text-white">${currentSection.toUpperCase()}</strong> yet. Click <strong>Upload Image</strong> to add the first one!</p>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = filtered.map((item) => `
+        <div onclick="openLightbox('${item.url}', '${String(item.title || '').replace(/'/g, "\\'")}', '${item.section}')" class="tilt-card glass-card rounded-3xl overflow-hidden group cursor-pointer flex flex-col">
+          <div class="aspect-video w-full bg-slate-950/90 overflow-hidden relative">
+            <img src="${item.url}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+            <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-slate-950/85 border border-cyan-400/35 text-cyan-300">
+              ${item.section}
+            </span>
+          </div>
+          <div class="p-4 flex items-center justify-between gap-2">
+            <h2 class="font-display font-bold text-base text-white truncate">${item.title}</h2>
+            <span class="text-[11px] text-slate-400 shrink-0">${new Date(item.uploadedAt).toLocaleDateString()}</span>
+          </div>
+        </div>
+      `).join("");
+
+      if (window.attachTiltCards) window.attachTiltCards();
+    }
+
+    function filterGallery(section) {
+      currentSection = section;
+      document.querySelectorAll(".gal-filter").forEach((btn) => {
+        btn.className = btn.dataset.section === section
+          ? "gal-filter px-4 py-2 rounded-xl text-xs font-bold bg-cyan-500 text-slate-950 cursor-pointer"
+          : "gal-filter px-4 py-2 rounded-xl text-xs font-semibold glass-card text-slate-300 cursor-pointer";
+      });
+      renderGalleryGrid();
+    }
+
+    async function loadGalleryFromServer() {
+      const grid = document.getElementById("gallery-grid");
+      grid.innerHTML = `<div class="glass-card rounded-3xl p-8 text-center sm:col-span-2 lg:col-span-3 text-slate-400 text-sm">Loading gallery from server...</div>`;
+      try {
+        const res = await fetch("/api/gallery", { cache: "no-store" });
+        const data = await res.json();
+        allGalleryItems = Array.isArray(data.items) ? data.items : [];
+      } catch (e) {
+        allGalleryItems = [];
+      }
+      renderGalleryGrid();
+    }
+
+    document.getElementById("galleryUploadForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById("uploadFileInput");
+      const titleInput = document.getElementById("uploadTitleInput");
+      const sectionSelect = document.getElementById("uploadSectionSelect");
+      const submitBtn = document.getElementById("uploadSubmitBtn");
+
+      if (!fileInput.files || !fileInput.files[0]) return;
+
+      const formData = new FormData();
+      formData.append("section", sectionSelect.value);
+      formData.append("title", titleInput.value.trim());
+      formData.append("image", fileInput.files[0]);
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Uploading to FTP...";
+
+      try {
+        const res = await fetch("/api/gallery", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Upload failed");
+        }
+        allGalleryItems.unshift(data.item);
+        e.target.reset();
+        closeUploadModal();
+        filterGallery(data.item.section);
+        if (window.showToast) window.showToast(`Uploaded to ${data.item.section.toUpperCase()}!`);
+      } catch (err) {
+        if (window.showToast) window.showToast(err.message || "Upload failed");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Upload to Server";
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", loadGalleryFromServer);
   </script>
 </body>
 </html>
