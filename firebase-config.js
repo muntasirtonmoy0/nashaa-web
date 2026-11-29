@@ -101,6 +101,11 @@ window.NashaDB = (function () {
     return Boolean(val && /^\d{17,20}$/.test(String(val).trim()));
   }
 
+  function stripQueryParams(url) {
+    if (!url) return "";
+    return String(url).split("?")[0];
+  }
+
   const DEFAULT_DATA = {
     stats: {
       members: 2720,
@@ -213,6 +218,7 @@ window.NashaDB = (function () {
         googleAvatarUrl: p.googleAvatarUrl || p.photoURL || "",
         avatarUrl: resolvedAvatar,
         decorationUrl: boundDiscord ? (p.decorationUrl || "") : "",
+        lastDiscordSync: p.lastDiscordSync || "",
         hexColor: p.hexColor || "#38bdf8",
         onlineInDiscord: isOnlineInWidget,
         role: `${effectiveRank.charAt(0).toUpperCase() + effectiveRank.slice(1)} • Verified Account`,
@@ -253,6 +259,7 @@ window.NashaDB = (function () {
         discordHandle: st.discordHandle || (existing && existing.discordHandle) || "",
         avatarUrl: resolvedAvatar,
         decorationUrl: resolvedDeco,
+        lastDiscordSync: st.lastDiscordSync || (existing && existing.lastDiscordSync) || "",
         onlineInDiscord: isOnlineInWidget || Boolean(existing && existing.onlineInDiscord),
         role: st.bio || st.role || `${rank.charAt(0).toUpperCase() + rank.slice(1)}`,
         badgeColor: getBadgeColor(rank)
@@ -314,8 +321,8 @@ window.NashaDB = (function () {
           ...local,
           ...remote,
           name: remote.name || local.name,
-          avatarUrl: remote.avatarUrl || local.avatarUrl || "",
-          decorationUrl: remote.decorationUrl || local.decorationUrl || ""
+          avatarUrl: remote.avatarUrl !== undefined ? remote.avatarUrl : (local.avatarUrl || ""),
+          decorationUrl: remote.decorationUrl !== undefined ? remote.decorationUrl : (local.decorationUrl || "")
         });
       });
       writeLocal(STORAGE_KEYS.STAFF, list);
@@ -334,8 +341,12 @@ window.NashaDB = (function () {
           ...remote,
           googleAvatarUrl: googlePhoto,
           name: remote.name || local.name,
-          avatarUrl: boundDiscord ? (remote.avatarUrl || local.avatarUrl || "") : (googlePhoto || remote.avatarUrl || local.avatarUrl || ""),
-          decorationUrl: boundDiscord ? (remote.decorationUrl || local.decorationUrl || "") : ""
+          avatarUrl: boundDiscord
+            ? (remote.avatarUrl !== undefined ? remote.avatarUrl : (local.avatarUrl || ""))
+            : (googlePhoto || remote.avatarUrl || local.avatarUrl || ""),
+          decorationUrl: boundDiscord
+            ? (remote.decorationUrl !== undefined ? remote.decorationUrl : (local.decorationUrl || ""))
+            : ""
         });
       });
       writeLocal(STORAGE_KEYS.USER_PROFILES, list);
@@ -642,10 +653,13 @@ window.NashaDB = (function () {
   };
 })();
 
+// Always bypasses browser/CDN cache so live PFP, avatar decoration, name & username changes appear
 window.fetchLiveDiscordUser = async function (discordId) {
   if (!discordId || !/^\d{17,20}$/.test(String(discordId))) return null;
   try {
-    const res = await fetch(`/api/discord-user?id=${encodeURIComponent(discordId)}`);
+    const res = await fetch(`/api/discord-user?id=${encodeURIComponent(discordId)}&_=${Date.now()}`, {
+      cache: "no-store"
+    });
     if (!res.ok) return null;
     return await res.json();
   } catch (err) {
@@ -654,34 +668,56 @@ window.fetchLiveDiscordUser = async function (discordId) {
 };
 
 window.refreshAllStaffDiscordProfiles = async function () {
-  if (!window.NashaDB) return;
+  if (!window.NashaDB || !window.fetchLiveDiscordUser) return;
   const staffList = await window.NashaDB.getStaff();
+  const seenIds = new Set();
+
   for (const st of staffList) {
-    if (!st.discordId || !/^\d{17,20}$/.test(String(st.discordId))) continue;
-    const live = await window.fetchLiveDiscordUser(st.discordId);
+    const did = st.discordId && /^\d{17,20}$/.test(String(st.discordId)) ? String(st.discordId) : "";
+    if (!did || seenIds.has(did)) continue;
+    seenIds.add(did);
+
+    const live = await window.fetchLiveDiscordUser(did);
     if (!live) continue;
 
     const nextName = st.lockCustomName ? st.name : (live.globalName || st.name);
     const nextHandle = live.username ? `@${live.username}` : st.discordHandle;
+    const nextAvatar = live.avatarUrl || st.avatarUrl || "";
+    const nextDeco = live.decorationUrl || "";
+    const syncStamp = new Date().toISOString();
+
     const changed =
-      st.avatarUrl !== live.avatarUrl ||
-      st.decorationUrl !== live.decorationUrl ||
+      stripQueryParams(st.avatarUrl) !== stripQueryParams(nextAvatar) ||
+      stripQueryParams(st.decorationUrl || "") !== stripQueryParams(nextDeco) ||
       st.discordHandle !== nextHandle ||
-      st.name !== nextName;
+      (!st.lockCustomName && st.name !== nextName);
 
     if (changed) {
       await window.NashaDB.saveStaffMember(
         {
           ...st,
-          id: st.id && st.id.startsWith("st-") ? st.id : `st-${st.discordId}`,
+          id: st.id && st.id.startsWith("st-") ? st.id : `st-${did}`,
+          discordId: did,
           name: nextName,
           discordHandle: nextHandle,
-          avatarUrl: live.avatarUrl,
-          decorationUrl: live.decorationUrl || "",
-          lastDiscordSync: new Date().toISOString()
+          avatarUrl: nextAvatar,
+          decorationUrl: nextDeco,
+          lastDiscordSync: syncStamp
         },
         true
       );
+    }
+
+    if (st.uid && window.NashaAuth && window.NashaAuth.getUser && window.NashaAuth.getUser()?.uid === st.uid) {
+      window.NashaAuth.updateProfile({
+        name: nextName,
+        discordId: did,
+        discordHandle: nextHandle,
+        avatarUrl: nextAvatar,
+        decorationUrl: nextDeco,
+        photoURL: nextAvatar,
+        lastDiscordSync: syncStamp
+      });
     }
   }
 };
@@ -748,5 +784,6 @@ document.addEventListener("DOMContentLoaded", () => {
   setInterval(() => {
     window.syncDiscordNoBot();
     window.syncDiscordWidgetOnline();
-  }, 60 * 1000);
+    window.refreshAllStaffDiscordProfiles();
+  }, 5 * 60 * 1000);
 });
