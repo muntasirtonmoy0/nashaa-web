@@ -51,6 +51,8 @@
   <script src="auth-modal.js"></script>
   <script src="navbar.js"></script>
   <script>
+    const liveDiscordCache = new Map();
+
     function liveImgSrc(url) {
       if (!url) return "";
       const clean = String(url).split("&t=")[0].split("?t=")[0];
@@ -58,9 +60,40 @@
       return `${clean}${sep}t=${Date.now()}`;
     }
 
-    async function renderStaffPage() {
+    async function enrichWithLiveDiscord(list) {
+      return Promise.all(
+        list.map(async (m) => {
+          const did = m.discordId && /^\d{17,20}$/.test(String(m.discordId)) ? String(m.discordId) : "";
+          if (!did) return m;
+          const live = window.fetchLiveDiscordUser ? await window.fetchLiveDiscordUser(did) : null;
+          if (live) liveDiscordCache.set(did, live);
+          const cached = liveDiscordCache.get(did);
+          if (!cached) return m;
+          return {
+            ...m,
+            name: m.lockCustomName ? m.name : (cached.globalName || m.name),
+            discordHandle: cached.username ? `@${cached.username}` : m.discordHandle,
+            avatarUrl: cached.avatarUrl || m.avatarUrl || "",
+            decorationUrl: cached.decorationUrl || ""
+          };
+        })
+      );
+    }
+
+    async function renderStaffPage(fetchFresh = false) {
       const grid = document.getElementById('staff-page-grid');
-      const list = await window.NashaDB.getStaff();
+      const baseList = await window.NashaDB.getStaff();
+      const list = fetchFresh ? await enrichWithLiveDiscord(baseList) : baseList.map((m) => {
+        const cached = m.discordId ? liveDiscordCache.get(String(m.discordId)) : null;
+        if (!cached) return m;
+        return {
+          ...m,
+          name: m.lockCustomName ? m.name : (cached.globalName || m.name),
+          discordHandle: cached.username ? `@${cached.username}` : m.discordHandle,
+          avatarUrl: cached.avatarUrl || m.avatarUrl || "",
+          decorationUrl: cached.decorationUrl || ""
+        };
+      });
 
       if (!list.length) {
         grid.innerHTML = `
@@ -122,19 +155,10 @@
     }
 
     document.addEventListener('DOMContentLoaded', async () => {
-      await renderStaffPage();
-      if (window.refreshAllStaffDiscordProfiles) {
-        await window.refreshAllStaffDiscordProfiles();
-        await renderStaffPage();
-      }
-      setInterval(async () => {
-        if (window.refreshAllStaffDiscordProfiles) {
-          await window.refreshAllStaffDiscordProfiles();
-        }
-        await renderStaffPage();
-      }, 10 * 1000);
+      await renderStaffPage(true);
+      setInterval(() => renderStaffPage(true), 20 * 1000);
     });
-    window.addEventListener('nasha:data-updated', renderStaffPage);
+    window.addEventListener('nasha:data-updated', () => renderStaffPage(false));
   </script>
 </body>
 </html>
