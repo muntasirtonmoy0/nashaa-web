@@ -12,14 +12,17 @@ export default async function handler(req, res) {
 
     if (token) {
       const r = await fetch(`https://discord.com/api/v10/users/${id}`, {
-        headers: { Authorization: `Bot ${token}` }
+        headers: { Authorization: `Bot ${token}` },
+        cache: "no-store"
       });
       if (r.ok) user = await r.json();
     }
 
     // Fallback public lookup if DISCORD_LOOKUP_TOKEN is not set in Vercel Environment Variables
     if (!user) {
-      const fallback = await fetch(`https://japi.rest/discord/v1/user/${id}`);
+      const fallback = await fetch(`https://japi.rest/discord/v1/user/${id}`, {
+        cache: "no-store"
+      });
       if (fallback.ok) {
         const json = await fallback.json();
         user = json.data || json;
@@ -30,17 +33,21 @@ export default async function handler(req, res) {
       return res.status(404).json({ error: "Discord user not found" });
     }
 
-    const avatarExt = user.avatar && user.avatar.startsWith("a_") ? "gif" : "png";
-    const avatarUrl = user.avatar
-      ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.${avatarExt}?size=256`
+    const avatarHash = user.avatar;
+    const avatarExt = avatarHash && avatarHash.startsWith("a_") ? "gif" : "png";
+    const avatarUrl = avatarHash
+      ? `https://cdn.discordapp.com/avatars/${user.id}/${avatarHash}.${avatarExt}?size=256&passthrough=true`
       : `https://cdn.discordapp.com/embed/avatars/${Number((BigInt(user.id) >> 22n) % 6n)}.png`;
 
-    const decoAsset = user.avatar_decoration_data && user.avatar_decoration_data.asset;
+    const decoAsset =
+      (user.avatar_decoration_data && user.avatar_decoration_data.asset) ||
+      (typeof user.avatar_decoration === "string" ? user.avatar_decoration : null);
+
     const decorationUrl = decoAsset
-      ? `https://cdn.discordapp.com/avatar-decoration-presets/${decoAsset}.png?size=256`
+      ? `https://cdn.discordapp.com/avatar-decoration-presets/${decoAsset}.png?size=256&passthrough=true`
       : null;
 
-    res.setHeader("Cache-Control", "s-maxage=300, stale-while-revalidate=600");
+    res.setHeader("Cache-Control", "no-store, max-age=0");
     return res.status(200).json({
       id: user.id,
       username: user.username,
